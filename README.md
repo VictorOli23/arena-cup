@@ -30,6 +30,8 @@ streamlit run app.py
 
 Na área administrativa, após o sorteio, é possível baixar as equipes e os jogos em arquivos
 HTML preparados para impressão ou para salvar como PDF pelo navegador.
+Se houver menos de 64 inscritos, o painel alerta a organização e exibe a quantidade atual ou
+estimada de pessoas por equipe para orientar os ajustes manuais.
 
 Antes do sorteio, somente o administrador visualiza a relação completa de inscritos.
 Após o sorteio, a tela principal exibe as equipes formadas, seus integrantes e os

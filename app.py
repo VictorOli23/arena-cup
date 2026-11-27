@@ -1361,6 +1361,46 @@ else:
             st.session_state.admin_authenticated = False
             st.rerun()
 
+        participant_count = len(st.session_state.participants)
+        if participant_count < TEAM_COUNT * MAX_TEAM_SIZE:
+            st.warning(
+                f"Há {participant_count} inscrições para {TEAM_COUNT * MAX_TEAM_SIZE} "
+                "vagas previstas (8 equipes de 8). Revise e edite manualmente as equipes "
+                "após o sorteio para ajustar a distribuição."
+            )
+            if st.session_state.teams:
+                team_sizes = [
+                    {"Equipe": team["name"], "Pessoas": len(team["members"])}
+                    for team in st.session_state.teams
+                ]
+                st.caption("Quantidade atual de pessoas por equipe:")
+            elif participant_count >= MIN_TEAM_SIZE:
+                estimated_team_count = (
+                    TEAM_COUNT
+                    if participant_count >= TEAM_COUNT * 7
+                    else fallback_team_count(participant_count)
+                )
+                team_sizes = [
+                    {
+                        "Equipe": f"Equipe {index + 1}",
+                        "Pessoas": size,
+                    }
+                    for index, size in enumerate(
+                        team_sizes_for(participant_count, estimated_team_count)
+                    )
+                ]
+                st.caption(
+                    "Distribuição estimada por equipe se o sorteio fosse realizado agora:"
+                )
+            else:
+                team_sizes = []
+                st.info(
+                    f"São necessários pelo menos {MIN_TEAM_SIZE} inscritos para formar "
+                    "equipes; a quantidade por equipe será exibida após o sorteio."
+                )
+            if team_sizes:
+                st.dataframe(team_sizes, use_container_width=True, hide_index=True)
+
         st.subheader("Exportar para impressão")
         st.caption(
             "Baixe os arquivos HTML e abra-os no navegador para imprimir ou salvar como PDF."
