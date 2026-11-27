@@ -30,8 +30,8 @@ st.set_page_config(
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 TIMEZONE = ZoneInfo("America/Sao_Paulo")
-REGISTRATION_DEADLINE = datetime(2026, 11, 27, 12, 30, tzinfo=TIMEZONE)
-DRAW_TIME = datetime(2026, 11, 27, 15, 30, tzinfo=TIMEZONE)
+REGISTRATION_DEADLINE = datetime(2026, 11, 29, 15, 30, tzinfo=TIMEZONE)
+DRAW_TIME = datetime(2026, 11, 29, 18, 0, tzinfo=TIMEZONE)
 TOURNAMENT_DATE = date(2026, 11, 30)
 TEAM_COUNT = 8
 MIN_TEAM_SIZE = 8
@@ -273,6 +273,41 @@ def add_audit(message: str) -> None:
 
 def current_time() -> datetime:
     return datetime.now(TIMEZONE)
+
+
+def printable_table_html(
+    title: str, headers: list[str], rows: list[list[Any]]
+) -> str:
+    header_html = "".join(f"<th>{escape(header)}</th>" for header in headers)
+    rows_html = "".join(
+        "<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in row) + "</tr>"
+        for row in rows
+    )
+    return f"""<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>{escape(title)}</title>
+  <style>
+    body {{ color: #172033; font: 14px Arial, sans-serif; margin: 24px; }}
+    h1 {{ font-size: 22px; }}
+    table {{ border-collapse: collapse; width: 100%; }}
+    th, td {{ border: 1px solid #667085; padding: 8px; text-align: left; }}
+    th {{ background: #e8eef5; }}
+    @media print {{
+      body {{ margin: 12mm; }}
+      tr {{ break-inside: avoid; }}
+    }}
+  </style>
+</head>
+<body>
+  <h1>{escape(title)}</h1>
+  <table>
+    <thead><tr>{header_html}</tr></thead>
+    <tbody>{rows_html}</tbody>
+  </table>
+</body>
+</html>"""
 
 
 def get_team(team_id: int) -> dict[str, Any] | None:
@@ -887,7 +922,7 @@ def render_registration_page() -> None:
         )
         return
     if not registration_is_open():
-        st.error("As inscrições foram encerradas em 27/11/2026 às 12:30.")
+        st.error("As inscrições foram encerradas em 29/11/2026 às 15:30.")
         return
     st.write("Complete seus dados uma única vez para participar do sorteio das equipes.")
     with st.form("competitor_registration"):
@@ -1199,13 +1234,13 @@ elif page in ("Tela principal", "Confrontos e apostas", "Apostas"):
         st.metric("Confrontos", len(st.session_state.matches) or "—")
     if registration_is_open():
         st.info(
-            "Inscrições abertas até 27/11/2026 às 12:30. "
-            "O sorteio automático ocorrerá às 15:30."
+            "Inscrições abertas até 29/11/2026 às 15:30. "
+            "O sorteio automático das equipes e dos jogos ocorrerá às 18:00."
         )
     elif not draw_is_due():
         st.warning(
             "Inscrições encerradas. O sorteio automático ocorrerá em "
-            "27/11/2026 às 15:30."
+            "29/11/2026 às 18:00."
         )
     if st.session_state.teams:
         participant_team = next(
@@ -1244,7 +1279,7 @@ elif page in ("Tela principal", "Confrontos e apostas", "Apostas"):
     if not st.session_state.teams:
         st.info(
             f"As equipes serão sorteadas automaticamente em "
-            "27/11/2026 às 15:30, após o encerramento das inscrições."
+            "29/11/2026 às 18:00, após o encerramento das inscrições."
         )
     user = st.text_input(
         "Seu nome",
@@ -1325,6 +1360,51 @@ else:
         if st.button("Sair da área administrativa"):
             st.session_state.admin_authenticated = False
             st.rerun()
+
+        st.subheader("Exportar para impressão")
+        st.caption(
+            "Baixe os arquivos HTML e abra-os no navegador para imprimir ou salvar como PDF."
+        )
+        team_rows = [
+            [
+                team["name"],
+                team["captain"],
+                ", ".join(team["members"]),
+                len(team["members"]),
+            ]
+            for team in st.session_state.teams
+        ]
+        st.download_button(
+            "Baixar equipes",
+            data=printable_table_html(
+                "Equipes sorteadas",
+                ["Equipe", "Capitão", "Integrantes", "Atletas"],
+                team_rows,
+            ),
+            file_name="arena-cup-equipes.html",
+            mime="text/html; charset=utf-8",
+            disabled=not st.session_state.teams,
+        )
+        match_rows = [
+            [
+                match["id"],
+                team_label(match["team_a"]),
+                team_label(match["team_b"]),
+                match["status"],
+            ]
+            for match in st.session_state.matches
+        ]
+        st.download_button(
+            "Baixar jogos sorteados",
+            data=printable_table_html(
+                "Jogos sorteados",
+                ["Jogo", "Equipe 1", "Equipe 2", "Situação"],
+                match_rows,
+            ),
+            file_name="arena-cup-jogos.html",
+            mime="text/html; charset=utf-8",
+            disabled=not st.session_state.matches,
+        )
 
         st.subheader("Inscritos")
         if st.session_state.participants:

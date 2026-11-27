@@ -13,8 +13,8 @@ streamlit run app.py
 ## Fluxo
 
 1. Cada estudante cria um cadastro básico individual, informando nome, gênero e ano do curso.
-2. As inscrições ficam abertas até **27/11/2026 às 12:30**.
-3. Às **15:30 de 27/11/2026**, o app sorteia automaticamente 8 equipes com exatamente
+2. As inscrições ficam abertas até **29/11/2026 às 15:30**.
+3. Às **18:00 de 29/11/2026**, o app sorteia automaticamente 8 equipes com exatamente
    8 atletas, totalizando 64 participantes. Cada equipe terá pelo menos 2 mulheres e
    2 homens. O sorteio distribui participantes das quatro turmas para evitar a concentração
    de uma única turma. O capitão de cada equipe também é escolhido aleatoriamente.
@@ -27,6 +27,9 @@ streamlit run app.py
    quartas, semifinais, terceiro lugar e final.
 5. Apostadores identificam-se e usam um saldo inicial de 1.000 pontos virtuais.
 6. Em **Painel administrativo**, entre com a senha configurada e lance os resultados.
+
+Na área administrativa, após o sorteio, é possível baixar as equipes e os jogos em arquivos
+HTML preparados para impressão ou para salvar como PDF pelo navegador.
 
 Antes do sorteio, somente o administrador visualiza a relação completa de inscritos.
 Após o sorteio, a tela principal exibe as equipes formadas, seus integrantes e os
