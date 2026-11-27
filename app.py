@@ -1447,21 +1447,64 @@ else:
         )
 
         st.subheader("Inscritos")
-        if st.session_state.participants:
-            st.dataframe(
-                [
-                    {
-                        "Nome": participant["name"],
-                        "Gênero": participant["gender"],
-                        "Ano": participant["year"],
-                    }
-                    for participant in st.session_state.participants
-                ],
-                use_container_width=True,
-                hide_index=True,
-            )
-        else:
-            st.info("Nenhum participante inscrito.")
+        inscritos_tab, turmas_tab = st.tabs(["Lista completa", "Inscritos por turma"])
+
+        with inscritos_tab:
+            if st.session_state.participants:
+                st.dataframe(
+                    [
+                        {
+                            "Nome": participant["name"],
+                            "Gênero": participant["gender"],
+                            "Ano": participant["year"],
+                        }
+                        for participant in st.session_state.participants
+                    ],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+            else:
+                st.info("Nenhum participante inscrito.")
+
+        with turmas_tab:
+            if st.session_state.participants:
+                years = ["1º ano", "2º ano", "3º ano", "4º ano"]
+                counts = {
+                    year: sum(
+                        1
+                        for participant in st.session_state.participants
+                        if participant["year"] == year
+                    )
+                    for year in years
+                }
+                year_columns = st.columns(len(years))
+                for column, year in zip(year_columns, years):
+                    with column:
+                        st.metric(year, counts[year])
+
+                st.dataframe(
+                    [
+                        {"Turma": year, "Quantidade": counts[year]}
+                        for year in years
+                    ],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+                for year in years:
+                    names = [
+                        participant["name"]
+                        for participant in st.session_state.participants
+                        if participant["year"] == year
+                    ]
+                    with st.expander(f"{year} — {len(names)} inscrito(s)", expanded=False):
+                        if names:
+                            for name in names:
+                                st.write(f"- {name}")
+                        else:
+                            st.caption("Nenhum inscrito nesta turma.")
+            else:
+                st.info("Nenhum participante inscrito.")
 
         st.subheader("Gerenciar inscrições")
         if st.session_state.matches:
