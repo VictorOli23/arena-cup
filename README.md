@@ -14,24 +14,23 @@ streamlit run app.py
 
 1. Cada estudante cria um cadastro básico individual, informando nome, gênero e ano do curso.
 2. As inscrições ficam abertas até **29/11/2026 às 15:30**.
-3. Às **18:00 de 29/11/2026**, o app sorteia automaticamente 8 equipes com exatamente
-   8 atletas, totalizando 64 participantes. Cada equipe terá pelo menos 2 mulheres e
-   2 homens. O sorteio distribui participantes das quatro turmas para evitar a concentração
-   de uma única turma. O capitão de cada equipe também é escolhido aleatoriamente.
-   Caso não haja participantes suficientes para a composição completa, o sorteio forma o
-   maior número possível de equipes com até 8 atletas e ajusta a composição mínima de
-   gênero conforme a disponibilidade.
-   Não há limite máximo de inscrições. Havendo mais participantes que vagas oficiais,
-   o administrador pode completar e ajustar os times manualmente após o sorteio.
+3. Às **18:00 de 29/11/2026**, o app sorteia automaticamente **8 equipes** e os confrontos.
+   Os participantes são distribuídos da forma mais equilibrada possível, considerando o
+   número de inscritos. Com 41 inscritos, por exemplo, serão 7 equipes com 5 atletas e
+   1 equipe com 6. O sorteio busca distribuir participantes das quatro turmas, e o capitão
+   de cada equipe também é escolhido aleatoriamente. A composição de gênero é ajustada
+   conforme a disponibilidade.
+   Não há limite máximo de inscrições. O administrador também pode realizar manualmente
+   o sorteio das equipes e dos jogos pelo painel administrativo antes do horário automático.
 4. O mesmo sorteio cria automaticamente a chave eliminatória simples de oito equipes:
    quartas, semifinais, terceiro lugar e final.
 5. Apostadores identificam-se e usam um saldo inicial de 1.000 pontos virtuais.
 6. Em **Painel administrativo**, entre com a senha configurada e lance os resultados.
 
-Na área administrativa, após o sorteio, é possível baixar as equipes e os jogos em arquivos
-HTML preparados para impressão ou para salvar como PDF pelo navegador.
-Se houver menos de 64 inscritos, o painel alerta a organização e exibe a quantidade atual ou
-estimada de pessoas por equipe para orientar os ajustes manuais.
+Na área administrativa, antes do sorteio, é possível conferir a distribuição estimada e
+realizar o sorteio das equipes e dos jogos quando houver pelo menos 8 inscritos. Após o
+sorteio, é possível baixar as equipes e os jogos em arquivos HTML preparados para impressão
+ou para salvar como PDF pelo navegador.
 
 Antes do sorteio, somente o administrador visualiza a relação completa de inscritos.
 Após o sorteio, a tela principal exibe as equipes formadas, seus integrantes e os

@@ -35,7 +35,6 @@ DRAW_TIME = datetime(2026, 11, 29, 18, 0, tzinfo=TIMEZONE)
 TOURNAMENT_DATE = date(2026, 11, 30)
 TEAM_COUNT = 8
 MIN_TEAM_SIZE = 8
-MAX_TEAM_SIZE = 8
 DATABASE_PATH = os.environ.get("ARENA_DATABASE_PATH", "arena_cup.db")
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
@@ -339,12 +338,6 @@ def draw_is_due() -> bool:
     return current_time() >= DRAW_TIME
 
 
-def fallback_team_count(participant_count: int) -> int:
-    if participant_count >= TEAM_COUNT * 7:
-        return TEAM_COUNT
-    return max(1, (participant_count + 7) // 8)
-
-
 def team_sizes_for(participant_count: int, team_count: int) -> list[int]:
     base_size, remainder = divmod(participant_count, team_count)
     return [base_size + (1 if index < remainder else 0) for index in range(team_count)]
@@ -369,16 +362,16 @@ def balanced_participants(participants: list[dict[str, Any]]) -> list[dict[str, 
 
 def draw_teams() -> bool:
     participants = list(st.session_state.participants)
-    if len(participants) < 8:
-        st.error("São necessários pelo menos 8 atletas para formar uma equipe.")
+    if len(participants) < MIN_TEAM_SIZE:
+        st.error(
+            f"São necessários pelo menos {MIN_TEAM_SIZE} atletas para preencher "
+            f"as {TEAM_COUNT} equipes."
+        )
         return False
 
-    team_count = (
-        TEAM_COUNT
-        if len(participants) >= TEAM_COUNT * 7
-        else fallback_team_count(len(participants))
-    )
+    team_count = TEAM_COUNT
     sizes = team_sizes_for(len(participants), team_count)
+    random.shuffle(sizes)
 
     women = [participant for participant in participants if participant["gender"] == "Mulher"]
     men = [participant for participant in participants if participant["gender"] == "Homem"]
@@ -428,7 +421,7 @@ def draw_teams() -> bool:
         )
         available = [
             (team, size)
-            for team, _ in available
+            for team, size in available
             if team["_year_counts"].get(participant["year"], 0) == min_year_count
         ]
         min_size = min(len(team["members"]) for team, _ in available)
@@ -452,12 +445,7 @@ def draw_teams() -> bool:
     st.session_state.next_team_id = team_count + 1
     add_audit(
         f"Sorteio automático realizado em {current_time().strftime('%d/%m/%Y às %H:%M')}: "
-        f"{len(participants)} atletas distribuídos em {team_count} equipes"
-        + (
-            "."
-            if len(participants) >= TEAM_COUNT * 7
-            else " por falta de participantes suficientes."
-        )
+        f"{len(participants)} atletas distribuídos em {team_count} equipes."
     )
     return True
 
@@ -807,7 +795,8 @@ def render_regulation() -> None:
         - **Data:** 30 de novembro de 2026
         - **Horário:** 19h às 22h
         - **Local:** Quadra Poliesportiva da UNISAGRADO — Bauru/SP
-        - **Formato:** 8 equipes de 8 participantes
+        - **Formato:** 8 equipes, com a quantidade de participantes distribuída da forma
+          mais equilibrada possível.
 
         ### Objetivo
         Promover a integração entre estudantes de diferentes anos por meio do handebol misto,
@@ -822,19 +811,17 @@ def render_regulation() -> None:
         de Educação Física da UNISAGRADO, respeitado o período de inscrição definido pela organização.
 
         ### 3. Equipes e sorteio
-        - Serão formadas **8 equipes**, cada uma com **exatamente 8 jogadores**, totalizando
-          **64 participantes**.
-        - Cada equipe deverá conter, obrigatoriamente, no mínimo **2 mulheres e 2 homens**.
-          As demais vagas poderão ser preenchidas sem restrição de gênero.
+        - Serão formadas obrigatoriamente **8 equipes**. Os participantes serão distribuídos
+          da forma mais equilibrada possível; por exemplo, com 41 inscritos, serão 7 equipes
+          com 5 jogadores e 1 equipe com 6.
+        - A composição buscará incluir pelo menos **2 mulheres e 2 homens** por equipe,
+          conforme a disponibilidade de inscritos; as demais vagas não terão restrição de gênero.
         - O sorteio ocorre após o encerramento das inscrições e busca distribuir participantes
           entre os grupos e os quatro anos do curso.
-        - Quando houver menos de 64 inscritos, a organização poderá formar o maior número
-          possível de equipes com até 8 integrantes, reduzindo o número mínimo de mulheres
-          e homens por equipe conforme a quantidade disponível.
         - Após o sorteio, não serão permitidas trocas de integrantes, salvo situação excepcional
           aprovada pela organização.
-        - Em caso de número insuficiente ou excedente de inscritos, a comissão organizadora
-          poderá ajustar manualmente os integrantes das equipes após o sorteio.
+        - A comissão organizadora poderá ajustar manualmente os integrantes das equipes após
+          o sorteio.
         - Não poderá participar atleta não inscrito ou vinculado a outra equipe.
 
         ### 4. Sistema de disputa
@@ -1362,44 +1349,53 @@ else:
             st.rerun()
 
         participant_count = len(st.session_state.participants)
-        if participant_count < TEAM_COUNT * MAX_TEAM_SIZE:
-            st.warning(
-                f"Há {participant_count} inscrições para {TEAM_COUNT * MAX_TEAM_SIZE} "
-                "vagas previstas (8 equipes de 8). Revise e edite manualmente as equipes "
-                "após o sorteio para ajustar a distribuição."
+        if not st.session_state.teams:
+            st.subheader("Sorteio das equipes e dos jogos")
+            st.caption(
+                f"O sorteio formará {TEAM_COUNT} equipes e distribuirá os inscritos "
+                "da forma mais equilibrada possível."
             )
-            if st.session_state.teams:
-                team_sizes = [
+            if participant_count >= MIN_TEAM_SIZE:
+                estimated_sizes = team_sizes_for(participant_count, TEAM_COUNT)
+                st.dataframe(
+                    [
+                        {"Equipe": f"Equipe {index + 1}", "Pessoas": size}
+                        for index, size in enumerate(estimated_sizes)
+                    ],
+                    width="stretch",
+                    hide_index=True,
+                )
+            if st.button(
+                "Sortear equipes e jogos",
+                type="primary",
+                disabled=participant_count < MIN_TEAM_SIZE,
+            ):
+                if draw_teams():
+                    create_random_matches()
+                    st.rerun()
+            if participant_count < MIN_TEAM_SIZE:
+                st.info(
+                    f"São necessários pelo menos {MIN_TEAM_SIZE} inscritos para realizar "
+                    "o sorteio."
+                )
+        elif not st.session_state.matches:
+            st.subheader("Sorteio dos jogos")
+            if st.button("Sortear jogos", type="primary"):
+                create_random_matches()
+                st.rerun()
+        else:
+            st.success("O sorteio das equipes e dos jogos já foi realizado.")
+
+        if st.session_state.teams:
+            st.caption("Quantidade atual de pessoas por equipe:")
+            st.dataframe(
+                [
                     {"Equipe": team["name"], "Pessoas": len(team["members"])}
                     for team in st.session_state.teams
-                ]
-                st.caption("Quantidade atual de pessoas por equipe:")
-            elif participant_count >= MIN_TEAM_SIZE:
-                estimated_team_count = (
-                    TEAM_COUNT
-                    if participant_count >= TEAM_COUNT * 7
-                    else fallback_team_count(participant_count)
-                )
-                team_sizes = [
-                    {
-                        "Equipe": f"Equipe {index + 1}",
-                        "Pessoas": size,
-                    }
-                    for index, size in enumerate(
-                        team_sizes_for(participant_count, estimated_team_count)
-                    )
-                ]
-                st.caption(
-                    "Distribuição estimada por equipe se o sorteio fosse realizado agora:"
-                )
-            else:
-                team_sizes = []
-                st.info(
-                    f"São necessários pelo menos {MIN_TEAM_SIZE} inscritos para formar "
-                    "equipes; a quantidade por equipe será exibida após o sorteio."
-                )
-            if team_sizes:
-                st.dataframe(team_sizes, use_container_width=True, hide_index=True)
+                ],
+                width="stretch",
+                hide_index=True,
+            )
 
         st.subheader("Exportar para impressão")
         st.caption(
